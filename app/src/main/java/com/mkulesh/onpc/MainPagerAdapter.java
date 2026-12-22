@@ -23,6 +23,7 @@ import com.mkulesh.onpc.config.Configuration;
 import com.mkulesh.onpc.fragments.DeviceFragment;
 import com.mkulesh.onpc.fragments.ListenFragment;
 import com.mkulesh.onpc.fragments.MediaFragment;
+import com.mkulesh.onpc.fragments.RadioFragment;
 import com.mkulesh.onpc.fragments.RemoteControlFragment;
 import com.mkulesh.onpc.fragments.RemoteInterfaceFragment;
 import com.mkulesh.onpc.fragments.ShortcutsFragment;
@@ -67,6 +68,8 @@ class MainPagerAdapter extends FragmentStatePagerAdapter
             return new MediaFragment();
         case SHORTCUTS:
             return new ShortcutsFragment();
+        case RADIO:
+            return new RadioFragment();
         case DEVICE:
             return new DeviceFragment();
         case RC:

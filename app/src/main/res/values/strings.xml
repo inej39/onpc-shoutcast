@@ -271,6 +271,7 @@
         <item>Listen</item>
         <item>Media</item>
         <item>Shortcuts</item>
+        <item>Radio</item>
         <item>Device</item>
         <item>RC</item>
         <item>RI</item>
@@ -823,4 +824,17 @@
     <string name="error_connection_no_wifi">No connection to Wi-Fi. Please input remote device IP and port manually</string>
     <string name="error_connection_no_response">Remote device %s not responding</string>
 
+    <!-- Radio stations -->
+    <string name="radio_add">Add</string>
+    <string name="radio_import">Import</string>
+    <string name="radio_export">Export</string>
+    <string name="radio_howto">No stations yet. Tap Add and enter a station name and a stream URL (http://host:port/;), or paste a list from the clipboard with Import.</string>
+    <string name="radio_name_hint">Station name</string>
+    <string name="radio_url_hint">Stream URL</string>
+    <string name="radio_not_connected">Receiver is not connected</string>
+    <string name="radio_playing">Playing: %1$s</string>
+    <string name="radio_error">Playback failed: %1$s</string>
+    <string name="radio_imported">Imported: %1$d</string>
+    <string name="radio_exported">List copied to clipboard</string>
+    <string name="radio_invalid_url">URL must start with http:// or https://</string>
 </resources>

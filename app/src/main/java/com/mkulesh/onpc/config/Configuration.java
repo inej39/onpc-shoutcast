@@ -71,6 +71,7 @@ public class Configuration
     public final CfgAudioControl audioControl = new CfgAudioControl();
     public final CfgFavoriteConnections favoriteConnections = new CfgFavoriteConnections();
     public final CfgFavoriteShortcuts favoriteShortcuts = new CfgFavoriteShortcuts();
+    public final CfgRadioStations radioStations = new CfgRadioStations();
 
     public Configuration(Context context)
     {
@@ -90,6 +91,9 @@ public class Configuration
 
         favoriteShortcuts.setPreferences(preferences);
         favoriteShortcuts.read();
+
+        radioStations.setPreferences(preferences);
+        radioStations.read();
     }
 
     public String getDeviceName()

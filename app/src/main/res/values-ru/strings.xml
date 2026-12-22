@@ -196,6 +196,7 @@
         <item>Музыка</item>
         <item>Каналы</item>
         <item>Ярлыки</item>
+        <item>Радио</item>
         <item>Система</item>
         <item>Пульт</item>
         <item>RI</item>
@@ -656,4 +657,17 @@
     <string name="error_connection_no_wifi">Нет подключения к Wi-Fi. Введите адрес и порт устройства вручную</string>
     <string name="error_connection_no_response">Устойство %s не отвечает</string>
 
+    <!-- Radio stations -->
+    <string name="radio_add">Добавить</string>
+    <string name="radio_import">Импорт</string>
+    <string name="radio_export">Экспорт</string>
+    <string name="radio_howto">Станций пока нет. Нажмите «Добавить» и введите название и URL потока (http://host:port/;) или вставьте список из буфера обмена кнопкой «Импорт».</string>
+    <string name="radio_name_hint">Название станции</string>
+    <string name="radio_url_hint">URL потока</string>
+    <string name="radio_not_connected">Ресивер не подключён</string>
+    <string name="radio_playing">Воспроизведение: %1$s</string>
+    <string name="radio_error">Не удалось запустить: %1$s</string>
+    <string name="radio_imported">Импортировано: %1$d</string>
+    <string name="radio_exported">Список скопирован в буфер обмена</string>
+    <string name="radio_invalid_url">URL должен начинаться с http:// или https://</string>
 </resources>
