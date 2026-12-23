@@ -27,7 +27,7 @@
     </queries>
 
     <application
-        android:name="androidx.multidex.MultiDexApplication"
+        android:name="com.mkulesh.onpc.OnpcApp"
         android:allowBackup="true"
         android:hardwareAccelerated="true"
         android:usesCleartextTraffic="true"

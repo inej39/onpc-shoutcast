@@ -110,6 +110,53 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
         settingsLauncher.launch(new Intent(this, PreferencesMain.class));
     }
 
+    private void showLastCrash()
+    {
+        final java.io.File f = new java.io.File(getFilesDir(), "crash.txt");
+        if (!f.exists())
+        {
+            return;
+        }
+        try
+        {
+            final byte[] data = new byte[(int) f.length()];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f))
+            {
+                //noinspection ResultOfMethodCallIgnored
+                in.read(data);
+            }
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+            final String text = new String(data, java.nio.charset.StandardCharsets.UTF_8);
+            final android.widget.TextView tv = new android.widget.TextView(this);
+            tv.setText(text);
+            tv.setTextSize(10);
+            tv.setTypeface(android.graphics.Typeface.MONOSPACE);
+            tv.setTextIsSelectable(true);
+            tv.setPadding(24, 24, 24, 24);
+            final android.widget.ScrollView sv = new android.widget.ScrollView(this);
+            sv.addView(tv);
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Crash report")
+                    .setView(sv)
+                    .setPositiveButton("Copy", (d, w) ->
+                    {
+                        final android.content.ClipboardManager cm =
+                                (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null)
+                        {
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("crash", text));
+                        }
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        }
+        catch (Exception ignored)
+        {
+            // nothing to do
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
@@ -124,6 +171,7 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
         startRequestCode = 0;
 
         super.onCreate(savedInstanceState);
+        showLastCrash();
         Utils.tuneStatusBar(getWindow());
 
         orientation = getResources().getConfiguration().orientation;
