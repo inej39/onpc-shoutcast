@@ -40,7 +40,7 @@
         android:title="@string/pref_visible_tabs">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.mkulesh.onpc"
+            android:targetPackage="@string/app_package_name"
             android:targetClass="com.mkulesh.onpc.config.PreferencesVisibleTabs" />
     </PreferenceScreen>
 
@@ -85,7 +85,7 @@
             android:title="@string/pref_device_selectors">
             <intent
                 android:action="android.intent.action.VIEW"
-                android:targetPackage="com.mkulesh.onpc"
+                android:targetPackage="@string/app_package_name"
                 android:targetClass="com.mkulesh.onpc.config.PreferencesDeviceSelectors" />
         </PreferenceScreen>
 
@@ -95,7 +95,7 @@
             android:title="@string/pref_network_services">
             <intent
                 android:action="android.intent.action.VIEW"
-                android:targetPackage="com.mkulesh.onpc"
+                android:targetPackage="@string/app_package_name"
                 android:targetClass="com.mkulesh.onpc.config.PreferencesNetworkServices" />
         </PreferenceScreen>
 
@@ -118,7 +118,7 @@
             android:title="@string/pref_listening_modes">
             <intent
                 android:action="android.intent.action.VIEW"
-                android:targetPackage="com.mkulesh.onpc"
+                android:targetPackage="@string/app_package_name"
                 android:targetClass="com.mkulesh.onpc.config.PreferencesListeningModes" />
         </PreferenceScreen>
 

@@ -7,12 +7,22 @@ android {
     buildToolsVersion "36.0.0"
     defaultConfig {
         applicationId "com.mkulesh.onpc.shoutcast"
+        resValue "string", "app_package_name", "com.mkulesh.onpc.shoutcast"
         minSdkVersion 14
         targetSdkVersion 36
         versionCode 51
         versionName '1.38'
         base.archivesName = "onpc-v" + versionName
         multiDexEnabled true
+    }
+
+    signingConfigs {
+        debug {
+            storeFile file('keystore.jks')
+            storePassword 'onpcradio'
+            keyAlias 'onpc'
+            keyPassword 'onpcradio'
+        }
     }
 
     buildTypes {
