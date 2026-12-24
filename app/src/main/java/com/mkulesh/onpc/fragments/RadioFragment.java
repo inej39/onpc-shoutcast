@@ -35,13 +35,14 @@ import android.widget.Toast;
 
 import com.mkulesh.onpc.R;
 import com.mkulesh.onpc.config.CfgAppSettings;
+import com.mkulesh.onpc.config.CfgFavoriteShortcuts;
 import com.mkulesh.onpc.config.CfgRadioStations;
+import com.mkulesh.onpc.iscp.ConnectionIf;
 import com.mkulesh.onpc.iscp.State;
-import com.mkulesh.onpc.iscp.UpnpRenderer;
-import com.mkulesh.onpc.iscp.messages.PowerStatusMsg;
+import com.mkulesh.onpc.iscp.messages.InputSelectorMsg;
+import com.mkulesh.onpc.iscp.messages.ServiceType;
 import com.mkulesh.onpc.utils.Logging;
 
-import java.io.IOException;
 import java.util.HashSet;
 import java.util.List;
 
@@ -114,52 +115,33 @@ public class RadioFragment extends BaseFragment
 
     private void play(final CfgRadioStations.Station station)
     {
-        if (!activity.isConnected())
+        RadioPlayer.play(activity, station.name, station.url);
+    }
+
+    private void addToShortcuts(final CfgRadioStations.Station station)
+    {
+        final CfgFavoriteShortcuts cfg = activity.getConfiguration().favoriteShortcuts;
+        for (CfgFavoriteShortcuts.Shortcut sc : cfg.getShortcuts())
         {
-            Toast.makeText(activity, R.string.radio_not_connected, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        final State state = activity.getStateManager().getState();
-        final String host = state.getHost();
-        final boolean wasOn = state.isOn();
-        if (!wasOn)
-        {
-            // wake the receiver up via eISCP; the stream is sent via UPnP once it is booted
-            activity.getStateManager().sendMessage(
-                    new PowerStatusMsg(state.getActiveZone(), PowerStatusMsg.PowerStatus.ON));
-        }
-        final String name = station.name;
-        final String url = station.url;
-        Toast.makeText(activity, getString(R.string.radio_playing, name), Toast.LENGTH_SHORT).show();
-        new Thread(() ->
-        {
-            final int attempts = wasOn ? 1 : 8;
-            IOException last = null;
-            for (int i = 0; i < attempts; i++)
+            if (sc.isRadio() && station.url.equals(sc.getUrl()))
             {
-                try
-                {
-                    if (i > 0)
-                    {
-                        Thread.sleep(2000);
-                    }
-                    UpnpRenderer.play(host, url, name);
-                    return;
-                }
-                catch (IOException e)
-                {
-                    last = e;
-                }
-                catch (InterruptedException e)
-                {
-                    return;
-                }
+                Toast.makeText(activity, R.string.radio_shortcut_exists, Toast.LENGTH_SHORT).show();
+                return;
             }
-            final String msg = last != null ? last.getMessage() : "";
-            Logging.info(this, "Radio playback failed: " + msg);
-            activity.runOnUiThread(() ->
-                    Toast.makeText(activity, getString(R.string.radio_error, msg), Toast.LENGTH_LONG).show());
-        }).start();
+        }
+        final ConnectionIf.ProtoType proto = activity.isConnected() ?
+                activity.getStateManager().getState().protoType : ConnectionIf.ProtoType.ISCP;
+        cfg.updateShortcut(new CfgFavoriteShortcuts.Shortcut(cfg.getNextId(), proto,
+                InputSelectorMsg.InputType.NONE, ServiceType.UNKNOWN, station.url, station.name,
+                CfgFavoriteShortcuts.Shortcut.RADIO_FLAG), station.name);
+        Toast.makeText(activity, R.string.radio_shortcut_added, Toast.LENGTH_SHORT).show();
+        for (androidx.fragment.app.Fragment f : getParentFragmentManager().getFragments())
+        {
+            if (f instanceof ShortcutsFragment)
+            {
+                ((ShortcutsFragment) f).refresh();
+            }
+        }
     }
 
     private void showEditDialog(@Nullable final CfgRadioStations.Station station)
@@ -279,6 +261,9 @@ public class RadioFragment extends BaseFragment
             case R.id.radio_menu_edit:
                 showEditDialog(s);
                 return true;
+            case R.id.radio_menu_shortcut:
+                addToShortcuts(s);
+                return true;
             case R.id.radio_menu_delete:
                 activity.getConfiguration().radioStations.delete(s);
                 updateList();
@@ -292,7 +277,7 @@ public class RadioFragment extends BaseFragment
     {
         StationAdapter(@NonNull Context context)
         {
-            super(context, android.R.layout.simple_list_item_2, android.R.id.text1);
+            super(context, android.R.layout.simple_list_item_1, android.R.id.text1);
         }
 
         @NonNull
@@ -304,7 +289,6 @@ public class RadioFragment extends BaseFragment
             if (s != null)
             {
                 ((TextView) v.findViewById(android.R.id.text1)).setText(s.name);
-                ((TextView) v.findViewById(android.R.id.text2)).setText(s.url);
             }
             return v;
         }

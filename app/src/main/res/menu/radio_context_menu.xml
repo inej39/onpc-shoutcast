@@ -4,6 +4,9 @@
         android:id="@+id/radio_menu_edit"
         android:title="@string/pref_item_update" />
     <item
+        android:id="@+id/radio_menu_shortcut"
+        android:title="@string/radio_to_shortcuts" />
+    <item
         android:id="@+id/radio_menu_delete"
         android:title="@string/pref_item_delete" />
 </menu>

@@ -670,4 +670,7 @@
     <string name="radio_imported">Импортировано: %1$d</string>
     <string name="radio_exported">Список скопирован в буфер обмена</string>
     <string name="radio_invalid_url">URL должен начинаться с http:// или https://</string>
+    <string name="radio_to_shortcuts">Добавить в ярлыки</string>
+    <string name="radio_shortcut_added">Добавлено в ярлыки</string>
+    <string name="radio_shortcut_exists">Уже есть в ярлыках</string>
 </resources>

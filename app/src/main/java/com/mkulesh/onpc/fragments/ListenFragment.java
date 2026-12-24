@@ -476,7 +476,15 @@ public class ListenFragment extends BaseFragment implements AudioControlManager.
             }
             else
             {
-                title.setText(state.title);
+                final String station = RadioPlayer.getStationFor(state);
+                if (station != null && (state.title == null || state.title.isEmpty()))
+                {
+                    title.setText(station);
+                }
+                else
+                {
+                    title.setText(state.title);
+                }
                 format.setText(state.fileFormat);
             }
             format.setClickable(state.protoType == ConnectionIf.ProtoType.ISCP);

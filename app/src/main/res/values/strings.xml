@@ -837,4 +837,7 @@
     <string name="radio_imported">Imported: %1$d</string>
     <string name="radio_exported">List copied to clipboard</string>
     <string name="radio_invalid_url">URL must start with http:// or https://</string>
+    <string name="radio_to_shortcuts">Add to Shortcuts</string>
+    <string name="radio_shortcut_added">Added to Shortcuts</string>
+    <string name="radio_shortcut_exists">Already in Shortcuts</string>
 </resources>

@@ -48,6 +48,7 @@ public class CfgFavoriteShortcuts
     public static class Shortcut
     {
         public static final String DCP_PLAYABLE_TAG = "4";
+        public static final String RADIO_FLAG = "RADIO";
 
         public final int id;
         public final ConnectionIf.ProtoType protoType;
@@ -108,6 +109,16 @@ public class CfgFavoriteShortcuts
             this.alias = alias;
             this.actionFlag = actionFlag;
             this.order = id;
+        }
+
+        public boolean isRadio()
+        {
+            return RADIO_FLAG.equals(actionFlag);
+        }
+
+        public String getUrl()
+        {
+            return item;
         }
 
         public void setPathItems(@NonNull final List<String> path, @Nullable final Context context, @NonNull final ServiceType service)
@@ -343,6 +354,10 @@ public class CfgFavoriteShortcuts
         @DrawableRes
         public int getIcon()
         {
+            if (isRadio())
+            {
+                return R.drawable.media_item_radio;
+            }
             int icon = service.getImageId();
             if (icon == R.drawable.media_item_unknown)
             {

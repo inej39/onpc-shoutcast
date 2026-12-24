@@ -27,6 +27,7 @@
         <Button
             android:id="@+id/radio_add"
             style="?android:attr/buttonBarButtonStyle"
+            android:textColor="?android:attr/textColorPrimary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -35,6 +36,7 @@
         <Button
             android:id="@+id/radio_import"
             style="?android:attr/buttonBarButtonStyle"
+            android:textColor="?android:attr/textColorPrimary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -43,6 +45,7 @@
         <Button
             android:id="@+id/radio_export"
             style="?android:attr/buttonBarButtonStyle"
+            android:textColor="?android:attr/textColorPrimary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"

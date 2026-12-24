@@ -85,6 +85,14 @@ public class ShortcutsFragment extends BaseFragment
         }
     }
 
+    void refresh()
+    {
+        if (activity != null && activity.isConnected())
+        {
+            updateList(activity.getStateManager().getState());
+        }
+    }
+
     private void updateList(@Nullable final State state)
     {
         final TextView howto = rootView.findViewById(R.id.shortcut_howto);
@@ -122,7 +130,11 @@ public class ShortcutsFragment extends BaseFragment
         listView.setOnItemClickListener((adapterView, view, pos, l) ->
         {
             selectedItem = (CfgFavoriteShortcuts.Shortcut) listViewAdapter.getItem(pos);
-            if (selectedItem != null && activity.isConnected())
+            if (selectedItem != null && selectedItem.isRadio())
+            {
+                RadioPlayer.play(activity, selectedItem.alias, selectedItem.getUrl());
+            }
+            else if (selectedItem != null && activity.isConnected())
             {
                 activity.getStateManager().applyShortcut(activity, selectedItem);
                 activity.setOpenedTab(CfgAppSettings.Tabs.MEDIA);
@@ -177,7 +189,7 @@ public class ShortcutsFragment extends BaseFragment
 
     private void copyToClipboard(CfgFavoriteShortcuts.Shortcut shortcut)
     {
-        if (activity == null || !activity.isConnected())
+        if (activity == null || !activity.isConnected() || shortcut.isRadio())
         {
             return;
         }
