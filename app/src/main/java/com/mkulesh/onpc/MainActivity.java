@@ -40,6 +40,7 @@ import com.mkulesh.onpc.iscp.ConnectionState;
 import com.mkulesh.onpc.iscp.DeviceList;
 import com.mkulesh.onpc.iscp.State;
 import com.mkulesh.onpc.iscp.StateHolder;
+import com.mkulesh.onpc.iscp.messages.PlayStatusMsg;
 import com.mkulesh.onpc.iscp.StateManager;
 import com.mkulesh.onpc.iscp.messages.BroadcastResponseMsg;
 import com.mkulesh.onpc.iscp.messages.PowerStatusMsg;
@@ -82,6 +83,7 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
     private final StateHolder stateHolder = new StateHolder();
     private DeviceList deviceList;
     private ExitConfirm exitConfirm = null;
+    private boolean wasPlaying = false;
     private MainNavigationDrawer navigationDrawer;
     private ActionBarDrawerToggle mDrawerToggle;
     private String versionName = null;
@@ -695,6 +697,21 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
     @Override
     public void onStateChanged(State state, @Nullable final HashSet<State.ChangeType> eventChanges)
     {
+        if (state == null || !state.isOn())
+        {
+            wasPlaying = false;
+        }
+        else
+        {
+            final boolean playing = state.playStatus == PlayStatusMsg.PlayStatus.PLAY;
+            final boolean initial = eventChanges == null
+                    || eventChanges.size() == State.ChangeType.values().length;
+            if (playing && !wasPlaying && !initial && configuration.isAutoSwitchToMain())
+            {
+                setOpenedTab(CfgAppSettings.Tabs.LISTEN);
+            }
+            wasPlaying = playing;
+        }
         if (state != null && eventChanges != null)
         {
             if (eventChanges.contains(State.ChangeType.RECEIVER_INFO) ||

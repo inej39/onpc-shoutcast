@@ -54,6 +54,7 @@ public class Configuration
     private static final String SELECTED_NETWORK_SERVICES = "selected_network_services";
 
     private static final String KEEP_SCREEN_ON = "keep_screen_on";
+    private static final String AUTO_SWITCH_TO_MAIN = "auto_switch_to_main";
     static final String SHOW_WHEN_LOCKED = "show_when_locked";
     private static final String BACK_AS_RETURN = "back_as_return";
     static final String ADVANCED_QUEUE = "advanced_queue";
@@ -276,6 +277,11 @@ public class Configuration
             }
         }
         return result;
+    }
+
+    public boolean isAutoSwitchToMain()
+    {
+        return preferences.getBoolean(Configuration.AUTO_SWITCH_TO_MAIN, false);
     }
 
     public boolean isKeepScreenOn()

@@ -145,6 +145,13 @@
             app:icon="@drawable/pref_keep_screen_on"
             app:singleLineTitle="false"
             android:defaultValue="false"
+            android:key="auto_switch_to_main"
+            android:title="@string/pref_auto_switch_to_main" />
+
+        <SwitchPreferenceCompat
+            app:icon="@drawable/pref_keep_screen_on"
+            app:singleLineTitle="false"
+            android:defaultValue="false"
             android:key="keep_screen_on"
             android:title="@string/pref_keep_screen_on" />
 

@@ -19,6 +19,7 @@ import android.widget.Toast;
 
 import com.mkulesh.onpc.MainActivity;
 import com.mkulesh.onpc.R;
+import com.mkulesh.onpc.config.CfgAppSettings;
 import com.mkulesh.onpc.iscp.State;
 import com.mkulesh.onpc.iscp.UpnpRenderer;
 import com.mkulesh.onpc.iscp.messages.InputSelectorMsg;
@@ -86,6 +87,10 @@ public final class RadioPlayer
         nowPlaying = name;
         startedAt = SystemClock.elapsedRealtime();
         Toast.makeText(activity, activity.getString(R.string.radio_playing, name), Toast.LENGTH_SHORT).show();
+        if (activity.getConfiguration().isAutoSwitchToMain())
+        {
+            activity.setOpenedTab(CfgAppSettings.Tabs.LISTEN);
+        }
         new Thread(() ->
         {
             final int attempts = wasOn ? 1 : 8;
