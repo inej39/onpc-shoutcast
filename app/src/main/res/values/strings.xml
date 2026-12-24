@@ -271,7 +271,6 @@
         <item>Listen</item>
         <item>Media</item>
         <item>Shortcuts</item>
-        <item>Radio</item>
         <item>Device</item>
         <item>RC</item>
         <item>RI</item>
@@ -841,4 +840,5 @@
     <string name="radio_shortcut_added">Added to Shortcuts</string>
     <string name="radio_shortcut_exists">Already in Shortcuts</string>
     <string name="pref_auto_switch_to_main">Switch to the Music tab when playback starts</string>
+    <string name="radio_channel_name" translatable="false">Shoutcast Radio</string>
 </resources>

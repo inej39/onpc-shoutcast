@@ -47,10 +47,27 @@ public class PreferencesDeviceSelectors extends DraggableListActivity
 
         final boolean fName = preferences.getBoolean(Configuration.FRIENDLY_NAMES, true);
         final ArrayList<String> defItems = new ArrayList<>(Arrays.asList(allItems));
+        if (!defItems.contains(Configuration.RADIO_CHANNEL_ID))
+        {
+            defItems.add(Configuration.RADIO_CHANNEL_ID);
+        }
         final List<CheckableItem> targetItems = new ArrayList<>();
         final List<String> checkedItems = new ArrayList<>();
         for (CheckableItem sp : CheckableItem.readFromPreference(preferences, adapter.getParameter(), defItems))
         {
+            if (Configuration.RADIO_CHANNEL_ID.equals(sp.code))
+            {
+                if (sp.checked)
+                {
+                    checkedItems.add(sp.code);
+                }
+                targetItems.add(new CheckableItem(
+                        R.string.radio_channel_name,
+                        sp.code,
+                        getString(R.string.radio_channel_name),
+                        -1, sp.checked));
+                continue;
+            }
             final InputSelectorMsg.InputType item =
                     (InputSelectorMsg.InputType) InputSelectorMsg.searchParameter(
                             sp.code, InputSelectorMsg.InputType.values(), InputSelectorMsg.InputType.NONE);

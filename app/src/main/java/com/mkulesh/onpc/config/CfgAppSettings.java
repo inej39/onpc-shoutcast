@@ -50,7 +50,6 @@ public class CfgAppSettings
         LISTEN(true, true),
         MEDIA(true, true),
         SHORTCUTS(true, true),
-        RADIO(true, true),
         DEVICE(true, true),
         RC(true, true),
         RI(true, false);

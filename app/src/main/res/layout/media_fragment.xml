@@ -127,6 +127,65 @@
             android:longClickable="true" />
 
         <LinearLayout
+            android:id="@+id/radio_panel"
+            android:layout_width="fill_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/radio_add"
+                    style="?android:attr/buttonBarButtonStyle"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/radio_add" />
+
+                <Button
+                    android:id="@+id/radio_import"
+                    style="?android:attr/buttonBarButtonStyle"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/radio_import" />
+
+                <Button
+                    android:id="@+id/radio_export"
+                    style="?android:attr/buttonBarButtonStyle"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/radio_export" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/radio_howto"
+                style="@style/SecondaryTextViewStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center|top"
+                android:padding="16dp"
+                android:text="@string/radio_howto"
+                android:visibility="gone" />
+
+            <ListView
+                android:id="@+id/radio_list"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:choiceMode="none" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/track_buttons_layout"
             android:layout_width="fill_parent"
             android:layout_height="wrap_content"

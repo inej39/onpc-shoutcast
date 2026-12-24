@@ -31,6 +31,7 @@ import android.widget.Toast;
 import com.mkulesh.onpc.R;
 import com.mkulesh.onpc.config.CfgAppSettings;
 import com.mkulesh.onpc.config.CfgFavoriteShortcuts;
+import com.mkulesh.onpc.config.Configuration;
 import com.mkulesh.onpc.iscp.ConnectionIf;
 import com.mkulesh.onpc.iscp.ISCPMessage;
 import com.mkulesh.onpc.iscp.State;
@@ -74,6 +75,8 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
     private PresetCommandMsg selectedStation = null;
     int moveFrom = -1;
     private int filteredItems = 0;
+    private RadioPanel radioPanel = null;
+    private boolean radioMode = false;
 
     static class ShortcutInfo
     {
@@ -123,6 +126,7 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
         });
 
         registerForContextMenu(listView);
+        radioPanel = new RadioPanel(activity, this, rootView.findViewById(R.id.radio_panel));
 
         updateContent();
         return rootView;
@@ -173,6 +177,11 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
     public void onCreateContextMenu(@NonNull ContextMenu menu, View v, ContextMenu.ContextMenuInfo menuInfo)
     {
         selectedItem = null;
+        if (v.getId() == R.id.radio_list && radioPanel != null)
+        {
+            radioPanel.onCreateContextMenu(menu, menuInfo);
+            return;
+        }
         if (v.getId() == listView.getId() && activity.isConnected())
         {
             final State state = activity.getStateManager().getState();
@@ -283,6 +292,10 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
     @Override
     public boolean onContextItemSelected(@NonNull MenuItem item)
     {
+        if (radioPanel != null && radioPanel.onContextItemSelected(item))
+        {
+            return true;
+        }
         if (selectedItem != null && activity.isConnected())
         {
             final State state = activity.getStateManager().getState();
@@ -466,6 +479,8 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
     protected void updateStandbyView(@Nullable final State state)
     {
         mediaFilter.disable();
+        radioMode = false;
+        applyRadioMode();
         moveFrom = -1;
         if (state != null)
         {
@@ -510,7 +525,7 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
 
     private void updateTrackButtons(State state)
     {
-        if (state == null || state.isReceiverInformation()
+        if (radioMode || state == null || state.isReceiverInformation()
                 || state.isSimpleInput() || state.isMediaEmpty())
         {
             rootView.findViewById(R.id.track_buttons_layout).setVisibility(View.GONE);
@@ -543,12 +558,20 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
         {
             return;
         }
+        // Virtual channel: list of internet radio stations played by the receiver via UPnP
+        deviceSelectors.add(new ReceiverInformationMsg.Selector(Configuration.RADIO_CHANNEL_ID,
+                getString(R.string.radio_channel_name), state.getActiveZone(), "", false));
 
         // Selectors
         AppCompatButton selectedButton = null;
         for (ReceiverInformationMsg.Selector s : activity.getConfiguration().getSortedDeviceSelectors(
                 false, state.inputType, deviceSelectors))
         {
+            if (Configuration.RADIO_CHANNEL_ID.equals(s.getId()))
+            {
+                addRadioButton(state);
+                continue;
+            }
             if (s.getId().equals(InputSelectorMsg.InputType.SOURCE.getCode()) &&
                     !s.isActiveForZone(state.getActiveZone()))
             {
@@ -568,6 +591,8 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
                     null, msg.getInputType(), null);
             prepareButtonListeners(b, null, () ->
             {
+                radioMode = false;
+                applyRadioMode();
                 if (!state.isOn())
                 {
                     activity.getStateManager().sendMessage(
@@ -590,9 +615,40 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
             selectorPaletteLayout.addView(b);
         }
         updateSelectorButtonsState(state);
+        applyRadioMode();
         if (selectedButton != null)
         {
             selectorPaletteLayout.requestChildFocus(selectedButton, selectedButton);
+        }
+    }
+
+    private void addRadioButton(@NonNull final State state)
+    {
+        final AppCompatButton b = createButton(R.string.radio_channel_name, null,
+                Configuration.RADIO_CHANNEL_ID, null);
+        prepareButtonListeners(b, null, () ->
+        {
+            radioMode = true;
+            applyRadioMode();
+            updateSelectorButtonsState(state);
+        });
+        selectorPaletteLayout.addView(b);
+    }
+
+    private void applyRadioMode()
+    {
+        if (radioPanel == null)
+        {
+            return;
+        }
+        final int mediaVisibility = radioMode ? View.GONE : View.VISIBLE;
+        listView.setVisibility(mediaVisibility);
+        ((View) titleBar.getParent()).setVisibility(mediaVisibility);
+        rootView.findViewById(R.id.radio_panel).setVisibility(radioMode ? View.VISIBLE : View.GONE);
+        if (radioMode)
+        {
+            rootView.findViewById(R.id.track_buttons_layout).setVisibility(View.GONE);
+            radioPanel.refresh();
         }
     }
 
@@ -608,7 +664,11 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
             }
             if (v.getTag() instanceof InputSelectorMsg.InputType)
             {
-                setButtonSelected(v, state.inputType == v.getTag());
+                setButtonSelected(v, !radioMode && state.inputType == v.getTag());
+            }
+            else if (Configuration.RADIO_CHANNEL_ID.equals(v.getTag()))
+            {
+                setButtonSelected(v, radioMode);
             }
         }
     }
