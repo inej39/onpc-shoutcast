@@ -45,6 +45,10 @@ public class PreferencesNetworkServices extends DraggableListActivity
         }
 
         final ArrayList<String> defItems = new ArrayList<>(Arrays.asList(allItems));
+        if (!defItems.contains(ServiceType.SHOUTCAST_RADIO.getCode()))
+        {
+            defItems.add(ServiceType.SHOUTCAST_RADIO.getCode());
+        }
         final List<CheckableItem> targetItems = new ArrayList<>();
         final List<String> checkedItems = new ArrayList<>();
         for (CheckableItem sp : CheckableItem.readFromPreference(preferences, adapter.getParameter(), defItems))

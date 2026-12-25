@@ -26,6 +26,7 @@ import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import androidx.appcompat.widget.PopupMenu;
 import android.view.WindowManager;
 
 import com.google.android.material.tabs.TabLayout;
@@ -41,6 +42,7 @@ import com.mkulesh.onpc.iscp.DeviceList;
 import com.mkulesh.onpc.iscp.State;
 import com.mkulesh.onpc.iscp.StateHolder;
 import com.mkulesh.onpc.iscp.messages.PlayStatusMsg;
+import com.mkulesh.onpc.iscp.messages.SleepSetCommandMsg;
 import com.mkulesh.onpc.iscp.StateManager;
 import com.mkulesh.onpc.iscp.messages.BroadcastResponseMsg;
 import com.mkulesh.onpc.iscp.messages.PowerStatusMsg;
@@ -407,6 +409,9 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
                 powerOnOff();
             }
             return true;
+        case R.id.menu_sleep_timer:
+            showSleepTimerMenu();
+            return true;
         case R.id.menu_receiver_information:
         {
             final String text = isConnected() ? getStateManager().getState().receiverInformation :
@@ -424,6 +429,42 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
         default:
             return super.onOptionsItemSelected(menuItem);
         }
+    }
+
+    private void showSleepTimerMenu()
+    {
+        if (!isConnected())
+        {
+            return;
+        }
+        final State state = getStateManager().getState();
+        if (state.sleepTime == SleepSetCommandMsg.NOT_APPLICABLE)
+        {
+            return;
+        }
+        final View anchor = findViewById(R.id.menu_sleep_timer);
+        final PopupMenu popup = new PopupMenu(this, anchor != null ? anchor : toolbar);
+        final Menu menu = popup.getMenu();
+        menu.add(0, SleepSetCommandMsg.SLEEP_OFF, 0, R.string.device_two_way_switch_off)
+                .setCheckable(true).setChecked(state.sleepTime == SleepSetCommandMsg.SLEEP_OFF);
+        final int max = state.protoType == ConnectionIf.ProtoType.ISCP ? 90 : 120;
+        int order = 1;
+        for (int minutes = 15; minutes <= max; minutes += 15)
+        {
+            menu.add(0, minutes, order++,
+                    minutes + " " + getResources().getString(R.string.device_sleep_time_minutes))
+                    .setCheckable(true).setChecked(state.sleepTime == minutes);
+        }
+        menu.setGroupCheckable(0, true, true);
+        popup.setOnMenuItemClickListener(item ->
+        {
+            if (isConnected())
+            {
+                getStateManager().sendMessage(new SleepSetCommandMsg(item.getItemId()));
+            }
+            return true;
+        });
+        popup.show();
     }
 
     private void powerOnOff()
@@ -785,6 +826,17 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
             for (int i = 0; i < mainMenu.size(); i++)
             {
                 final MenuItem m = mainMenu.getItem(i);
+                if (m.getItemId() == R.id.menu_sleep_timer)
+                {
+                    final boolean available = state != null && state.sleepTime != SleepSetCommandMsg.NOT_APPLICABLE;
+                    m.setEnabled(available);
+                    Utils.updateMenuIconColor(this, m);
+                    if (available && state.sleepTime != SleepSetCommandMsg.SLEEP_OFF)
+                    {
+                        // timer is active: use the accent color of the current theme
+                        Utils.setDrawableColorAttr(this, m.getIcon(), R.attr.colorAccent);
+                    }
+                }
                 if (m.getItemId() == R.id.menu_power_standby)
                 {
                     m.setEnabled(state != null);

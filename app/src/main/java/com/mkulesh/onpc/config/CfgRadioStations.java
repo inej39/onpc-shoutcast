@@ -118,6 +118,15 @@ public class CfgRadioStations
         save();
     }
 
+    public void move(final int from, final int to)
+    {
+        if (from != to && from >= 0 && to >= 0 && from < stations.size() && to < stations.size())
+        {
+            stations.add(to, stations.remove(from));
+            save();
+        }
+    }
+
     public void delete(final Station s)
     {
         stations.remove(s);

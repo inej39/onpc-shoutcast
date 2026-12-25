@@ -477,14 +477,14 @@ public class ListenFragment extends BaseFragment implements AudioControlManager.
             else
             {
                 final String station = RadioPlayer.getStationFor(state);
-                if (station != null && (state.title == null || state.title.isEmpty()))
+                if (station != null)
                 {
-                    title.setText(station);
+                    // radio mode: 1st line - station, 2nd line - artist, 3rd line - track
+                    ((TextView) rootView.findViewById(R.id.tv_artist)).setText(station);
+                    final boolean hasArtist = state.artist != null && !state.artist.isEmpty();
+                    ((TextView) rootView.findViewById(R.id.tv_album)).setText(hasArtist ? state.artist : state.album);
                 }
-                else
-                {
-                    title.setText(state.title);
-                }
+                title.setText(state.title);
                 format.setText(state.fileFormat);
             }
             format.setClickable(state.protoType == ConnectionIf.ProtoType.ISCP);

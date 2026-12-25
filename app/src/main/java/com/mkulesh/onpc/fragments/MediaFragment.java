@@ -31,7 +31,6 @@ import android.widget.Toast;
 import com.mkulesh.onpc.R;
 import com.mkulesh.onpc.config.CfgAppSettings;
 import com.mkulesh.onpc.config.CfgFavoriteShortcuts;
-import com.mkulesh.onpc.config.Configuration;
 import com.mkulesh.onpc.iscp.ConnectionIf;
 import com.mkulesh.onpc.iscp.ISCPMessage;
 import com.mkulesh.onpc.iscp.State;
@@ -101,6 +100,11 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
         titleBar.setClickable(true);
         titleBar.setOnClickListener(v ->
         {
+            if (radioMode)
+            {
+                exitRadioMode();
+                return;
+            }
             if (activity.isConnected())
             {
                 if (!activity.getStateManager().getState().isTopLayer())
@@ -558,20 +562,12 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
         {
             return;
         }
-        // Virtual channel: list of internet radio stations played by the receiver via UPnP
-        deviceSelectors.add(new ReceiverInformationMsg.Selector(Configuration.RADIO_CHANNEL_ID,
-                getString(R.string.radio_channel_name), state.getActiveZone(), "", false));
 
         // Selectors
         AppCompatButton selectedButton = null;
         for (ReceiverInformationMsg.Selector s : activity.getConfiguration().getSortedDeviceSelectors(
                 false, state.inputType, deviceSelectors))
         {
-            if (Configuration.RADIO_CHANNEL_ID.equals(s.getId()))
-            {
-                addRadioButton(state);
-                continue;
-            }
             if (s.getId().equals(InputSelectorMsg.InputType.SOURCE.getCode()) &&
                     !s.isActiveForZone(state.getActiveZone()))
             {
@@ -622,17 +618,16 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
         }
     }
 
-    private void addRadioButton(@NonNull final State state)
+    private void exitRadioMode()
     {
-        final AppCompatButton b = createButton(R.string.radio_channel_name, null,
-                Configuration.RADIO_CHANNEL_ID, null);
-        prepareButtonListeners(b, null, () ->
+        radioMode = false;
+        applyRadioMode();
+        if (activity.isConnected())
         {
-            radioMode = true;
-            applyRadioMode();
-            updateSelectorButtonsState(state);
-        });
-        selectorPaletteLayout.addView(b);
+            final State state = activity.getStateManager().getState();
+            updateListView(state);
+            updateTitle(state, false);
+        }
     }
 
     private void applyRadioMode()
@@ -641,9 +636,7 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
         {
             return;
         }
-        final int mediaVisibility = radioMode ? View.GONE : View.VISIBLE;
-        listView.setVisibility(mediaVisibility);
-        ((View) titleBar.getParent()).setVisibility(mediaVisibility);
+        listView.setVisibility(radioMode ? View.GONE : View.VISIBLE);
         rootView.findViewById(R.id.radio_panel).setVisibility(radioMode ? View.VISIBLE : View.GONE);
         if (radioMode)
         {
@@ -664,11 +657,7 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
             }
             if (v.getTag() instanceof InputSelectorMsg.InputType)
             {
-                setButtonSelected(v, !radioMode && state.inputType == v.getTag());
-            }
-            else if (Configuration.RADIO_CHANNEL_ID.equals(v.getTag()))
-            {
-                setButtonSelected(v, radioMode);
+                setButtonSelected(v, state.inputType == v.getTag());
             }
         }
     }
@@ -750,8 +739,13 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
         }
         else if (!serviceItems.isEmpty())
         {
+            final List<NetworkServiceMsg> allServices = new ArrayList<>(serviceItems);
+            if (state.protoType == ConnectionIf.ProtoType.ISCP)
+            {
+                allServices.add(new NetworkServiceMsg(ServiceType.SHOUTCAST_RADIO));
+            }
             final ArrayList<NetworkServiceMsg> items =
-                    activity.getConfiguration().getSortedNetworkServices(state.serviceIcon, serviceItems);
+                    activity.getConfiguration().getSortedNetworkServices(state.serviceIcon, allServices);
             filteredItems = items.size();
             newItems.addAll(items);
         }
@@ -813,6 +807,16 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
                 }
             }
 
+            if (selectedItem instanceof NetworkServiceMsg &&
+                    ((NetworkServiceMsg) selectedItem).getService() == ServiceType.SHOUTCAST_RADIO)
+            {
+                // virtual service: show the list of stations instead of asking the receiver
+                radioMode = true;
+                applyRadioMode();
+                updateTitle(activity.getStateManager().getState(), false);
+                return;
+            }
+
             moveFrom = -1;
             mediaFilter.setVisibility(false, true);
 
@@ -849,6 +853,18 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
             setButtonEnabled(cmdTopButton, !state.isTopLayer());
             final OperationCommandMsg msg = new OperationCommandMsg(OperationCommandMsg.Command.TOP);
             prepareButtonListeners(cmdTopButton, msg, () -> setProgressIndicator(state, true));
+            if (radioMode)
+            {
+                // inside the radio station list: the top button just leaves it
+                setButtonEnabled(cmdTopButton, true);
+                prepareButtonListeners(cmdTopButton, null, this::exitRadioMode);
+                setTitleLayout(true);
+                titleBar.setTag("VISIBLE");
+                titleBar.setText(getString(R.string.radio_channel_name));
+                titleBar.setEnabled(true);
+                setProgressIndicator(state, false);
+                return;
+            }
         }
 
         final StringBuilder title = new StringBuilder();
@@ -924,6 +940,11 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
 
     public boolean onBackPressed()
     {
+        if (radioMode)
+        {
+            exitRadioMode();
+            return true;
+        }
         final StateManager stateManager = activity.getStateManager();
         if (!activity.isConnected() || stateManager == null)
         {

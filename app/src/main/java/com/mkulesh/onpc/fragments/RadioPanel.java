@@ -19,15 +19,14 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.text.InputType;
 import android.view.ContextMenu;
+import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
+import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ListView;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import com.mkulesh.onpc.MainActivity;
@@ -38,7 +37,10 @@ import com.mkulesh.onpc.iscp.ConnectionIf;
 import com.mkulesh.onpc.iscp.messages.InputSelectorMsg;
 import com.mkulesh.onpc.iscp.messages.ServiceType;
 import com.mkulesh.onpc.utils.Logging;
+import com.mkulesh.onpc.widgets.DraggableItemView;
+import com.mobeta.android.dslv.DragSortListView;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import androidx.annotation.NonNull;
@@ -54,7 +56,7 @@ final class RadioPanel
     private final MainActivity activity;
     private final Fragment owner;
     private final View panel;
-    private final ListView listView;
+    private final DragSortListView listView;
     private final StationAdapter adapter;
     private CfgRadioStations.Station selectedItem = null;
 
@@ -74,6 +76,11 @@ final class RadioPanel
                 RadioPlayer.play(activity, s.name, s.url);
             }
         });
+        listView.setDropListener((int from, int to) ->
+        {
+            activity.getConfiguration().radioStations.move(from, to);
+            refresh();
+        });
         owner.registerForContextMenu(listView);
 
         panel.findViewById(R.id.radio_add).setOnClickListener(v -> showEditDialog(null));
@@ -85,9 +92,7 @@ final class RadioPanel
     void refresh()
     {
         final List<CfgRadioStations.Station> stations = activity.getConfiguration().radioStations.getStations();
-        adapter.clear();
-        adapter.addAll(stations);
-        adapter.notifyDataSetChanged();
+        adapter.setItems(stations);
         panel.findViewById(R.id.radio_howto).setVisibility(stations.isEmpty() ? View.VISIBLE : View.GONE);
         listView.setVisibility(stations.isEmpty() ? View.GONE : View.VISIBLE);
     }
@@ -247,24 +252,52 @@ final class RadioPanel
         return true;
     }
 
-    private static class StationAdapter extends ArrayAdapter<CfgRadioStations.Station>
+    private static class StationAdapter extends BaseAdapter
     {
+        private final LayoutInflater inflater;
+        private final List<CfgRadioStations.Station> items = new ArrayList<>();
+
         StationAdapter(@NonNull Context context)
         {
-            super(context, android.R.layout.simple_list_item_1, android.R.id.text1);
+            inflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
         }
 
-        @NonNull
-        @Override
-        public View getView(int position, View convertView, @NonNull ViewGroup parent)
+        void setItems(final List<CfgRadioStations.Station> newItems)
         {
-            final View v = super.getView(position, convertView, parent);
-            final CfgRadioStations.Station s = getItem(position);
-            if (s != null)
-            {
-                ((TextView) v.findViewById(android.R.id.text1)).setText(s.name);
-            }
-            return v;
+            items.clear();
+            items.addAll(newItems);
+            notifyDataSetChanged();
+        }
+
+        @Override
+        public int getCount()
+        {
+            return items.size();
+        }
+
+        @Override
+        public CfgRadioStations.Station getItem(int position)
+        {
+            return position < items.size() ? items.get(position) : null;
+        }
+
+        @Override
+        public long getItemId(int position)
+        {
+            return position < items.size() ? items.get(position).id : 0;
+        }
+
+        @Override
+        public View getView(int position, View convert, ViewGroup parent)
+        {
+            final DraggableItemView view = convert == null ?
+                    (DraggableItemView) inflater.inflate(R.layout.draggable_item_view, parent, false) :
+                    (DraggableItemView) convert;
+            final CfgRadioStations.Station s = items.get(position);
+            view.setTag(s.id);
+            view.setText(s.name);
+            view.setCheckBoxVisibility(View.GONE);
+            return view;
         }
     }
 }

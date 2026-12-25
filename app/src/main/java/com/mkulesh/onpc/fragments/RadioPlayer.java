@@ -23,6 +23,7 @@ import com.mkulesh.onpc.config.CfgAppSettings;
 import com.mkulesh.onpc.iscp.State;
 import com.mkulesh.onpc.iscp.UpnpRenderer;
 import com.mkulesh.onpc.iscp.messages.InputSelectorMsg;
+import com.mkulesh.onpc.iscp.messages.PlayStatusMsg;
 import com.mkulesh.onpc.iscp.messages.PowerStatusMsg;
 import com.mkulesh.onpc.utils.Logging;
 
@@ -60,7 +61,7 @@ public final class RadioPlayer
         }
         final boolean net = state.inputType == InputSelectorMsg.InputType.NET
                 || state.inputType == InputSelectorMsg.InputType.DCP_NET;
-        if (!state.isOn() || !net)
+        if (!state.isOn() || !net || state.playStatus == PlayStatusMsg.PlayStatus.STOP)
         {
             nowPlaying = null;
             return null;

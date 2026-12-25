@@ -46,7 +46,6 @@ public class Configuration
     private static final String ACTIVE_ZONE = "active_zone";
 
     static final String DEVICE_SELECTORS = "device_selectors";
-    public static final String RADIO_CHANNEL_ID = "SHOUTCAST_RADIO";
     private static final String SELECTED_DEVICE_SELECTORS = "selected_device_selectors";
 
     private static final String AUTO_POWER = "auto_power";

@@ -41,6 +41,8 @@ public enum ServiceType implements ISCPMessage.DcpStringParameterIf
     // We use the names when ListInfoMsg is processed as a fallback is no ReceiverInformationMsg
     // exists for given device
     UNKNOWN("XX", "", R.string.dashed_string),
+    // Virtual service (not provided by the receiver): internet radio stations played via UPnP
+    SHOUTCAST_RADIO("SHOUTCAST", "Shoutcast Radio", R.string.radio_channel_name, R.drawable.media_item_radio),
     MUSIC_SERVER("00", "DLNA", R.string.service_music_server, R.drawable.media_item_media_server), // TX-8050
     FAVORITE("01", "My Favorites", R.string.service_favorite, R.drawable.media_item_favorite), // TX-8050
     VTUNER("02", "vTuner Internet Radio", R.string.service_vtuner), // TX-8050
