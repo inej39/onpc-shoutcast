@@ -25,8 +25,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.text.SpannableString;
-import android.text.style.ForegroundColorSpan;
+import android.widget.TextView;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -868,11 +867,14 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
                     m.setVisible(timerOn);
                     if (timerOn)
                     {
-                        final SpannableString text = new SpannableString(state.sleepTime + " "
-                                + getResources().getString(R.string.device_sleep_time_minutes));
-                        text.setSpan(new ForegroundColorSpan(Utils.getThemeColorAttr(this, R.attr.colorAccent)),
-                                0, text.length(), 0);
-                        m.setTitle(text);
+                        final View actionView = m.getActionView();
+                        if (actionView instanceof TextView)
+                        {
+                            final TextView tv = (TextView) actionView;
+                            tv.setText(state.sleepTime + " " + getResources().getString(R.string.device_sleep_time_minutes));
+                            tv.setTextColor(Utils.getThemeColorAttr(this, R.attr.colorAccent));
+                            tv.setOnClickListener(v -> showSleepTimerMenu());
+                        }
                         final long now = SystemClock.elapsedRealtime();
                         if (now - lastSleepQuery >= 60000)
                         {
