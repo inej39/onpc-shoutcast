@@ -22,6 +22,11 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.text.SpannableString;
+import android.text.style.ForegroundColorSpan;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -40,6 +45,7 @@ import com.mkulesh.onpc.iscp.ConnectionIf;
 import com.mkulesh.onpc.iscp.ConnectionState;
 import com.mkulesh.onpc.iscp.DeviceList;
 import com.mkulesh.onpc.iscp.State;
+import com.mkulesh.onpc.fragments.RadioPlayer;
 import com.mkulesh.onpc.iscp.StateHolder;
 import com.mkulesh.onpc.iscp.messages.PlayStatusMsg;
 import com.mkulesh.onpc.iscp.messages.SleepSetCommandMsg;
@@ -86,6 +92,17 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
     private DeviceList deviceList;
     private ExitConfirm exitConfirm = null;
     private boolean wasPlaying = false;
+    private final Handler sleepHandler = new Handler(Looper.getMainLooper());
+    private boolean sleepTickScheduled = false;
+    private long lastSleepQuery = 0;
+    private final Runnable sleepTick = () ->
+    {
+        sleepTickScheduled = false;
+        if (isConnected())
+        {
+            updateToolbar(getStateManager().getState());
+        }
+    };
     private MainNavigationDrawer navigationDrawer;
     private ActionBarDrawerToggle mDrawerToggle;
     private String versionName = null;
@@ -410,6 +427,7 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
             }
             return true;
         case R.id.menu_sleep_timer:
+        case R.id.menu_sleep_remaining:
             showSleepTimerMenu();
             return true;
         case R.id.menu_receiver_information:
@@ -752,6 +770,11 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
                 setOpenedTab(CfgAppSettings.Tabs.LISTEN);
             }
             wasPlaying = playing;
+            if (playing)
+            {
+                // the receiver may already play one of our stations (e.g. started before the app was opened)
+                RadioPlayer.lookupStation(this, state);
+            }
         }
         if (state != null && eventChanges != null)
         {
@@ -835,6 +858,33 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
                     {
                         // timer is active: use the accent color of the current theme
                         Utils.setDrawableColorAttr(this, m.getIcon(), R.attr.colorAccent);
+                    }
+                }
+                if (m.getItemId() == R.id.menu_sleep_remaining)
+                {
+                    final boolean timerOn = state != null && isConnected()
+                            && state.sleepTime != SleepSetCommandMsg.NOT_APPLICABLE
+                            && state.sleepTime != SleepSetCommandMsg.SLEEP_OFF;
+                    m.setVisible(timerOn);
+                    if (timerOn)
+                    {
+                        final SpannableString text = new SpannableString(state.sleepTime + " "
+                                + getResources().getString(R.string.device_sleep_time_minutes));
+                        text.setSpan(new ForegroundColorSpan(Utils.getThemeColorAttr(this, R.attr.colorAccent)),
+                                0, text.length(), 0);
+                        m.setTitle(text);
+                        final long now = SystemClock.elapsedRealtime();
+                        if (now - lastSleepQuery >= 60000)
+                        {
+                            lastSleepQuery = now;
+                            getStateManager().sendQueries(new String[]{ SleepSetCommandMsg.CODE },
+                                    "requesting sleep time...");
+                        }
+                        if (!sleepTickScheduled)
+                        {
+                            sleepTickScheduled = true;
+                            sleepHandler.postDelayed(sleepTick, 30000);
+                        }
                     }
                 }
                 if (m.getItemId() == R.id.menu_power_standby)

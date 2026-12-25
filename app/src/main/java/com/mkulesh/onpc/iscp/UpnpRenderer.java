@@ -75,6 +75,34 @@ public final class UpnpRenderer
         }
     }
 
+    /**
+     * Blocking call: returns {transport state, current URI} of the renderer.
+     */
+    public static synchronized String[] query(final String host) throws IOException
+    {
+        String control = controlUrls.get(host);
+        if (control == null)
+        {
+            control = discoverControlUrl(host);
+            controlUrls.put(host, control);
+        }
+        final String info = soap(control, "GetTransportInfo", "<InstanceID>0</InstanceID>");
+        final String media = soap(control, "GetMediaInfo", "<InstanceID>0</InstanceID>");
+        return new String[]{ tag(info, "CurrentTransportState"), xmlUnescape(tag(media, "CurrentURI")) };
+    }
+
+    private static String tag(final String xml, final String name)
+    {
+        final Matcher m = Pattern.compile("<" + name + ">(.*?)</" + name + ">", Pattern.DOTALL).matcher(xml);
+        return m.find() ? m.group(1).trim() : "";
+    }
+
+    static String xmlUnescape(final String s)
+    {
+        return s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
+                .replace("&apos;", "'").replace("&amp;", "&");
+    }
+
     private static void playInternal(final String controlUrl, final String streamUrl, final String title) throws IOException
     {
         try
@@ -112,7 +140,7 @@ public final class UpnpRenderer
                 .replace("\"", "&quot;").replace("'", "&apos;");
     }
 
-    private static void soap(final String controlUrl, final String action, final String args) throws IOException
+    private static String soap(final String controlUrl, final String action, final String args) throws IOException
     {
         final String body = "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
                 + "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\""
@@ -139,7 +167,7 @@ public final class UpnpRenderer
             {
                 throw new IOException(action + ": HTTP " + code);
             }
-            readAll(c.getInputStream());
+            return new String(readAll(c.getInputStream()), StandardCharsets.UTF_8);
         }
         finally
         {

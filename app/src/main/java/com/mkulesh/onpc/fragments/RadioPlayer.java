@@ -20,6 +20,7 @@ import android.widget.Toast;
 import com.mkulesh.onpc.MainActivity;
 import com.mkulesh.onpc.R;
 import com.mkulesh.onpc.config.CfgAppSettings;
+import com.mkulesh.onpc.config.CfgRadioStations;
 import com.mkulesh.onpc.iscp.State;
 import com.mkulesh.onpc.iscp.UpnpRenderer;
 import com.mkulesh.onpc.iscp.messages.InputSelectorMsg;
@@ -28,6 +29,8 @@ import com.mkulesh.onpc.iscp.messages.PowerStatusMsg;
 import com.mkulesh.onpc.utils.Logging;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -38,6 +41,7 @@ public final class RadioPlayer
 
     private static volatile String nowPlaying = null;
     private static volatile long startedAt = 0;
+    private static volatile long lastLookup = 0;
 
     private RadioPlayer()
     {
@@ -55,7 +59,7 @@ public final class RadioPlayer
         {
             return null;
         }
-        if (SystemClock.elapsedRealtime() - startedAt < GRACE_MS)
+        if (startedAt != 0 && SystemClock.elapsedRealtime() - startedAt < GRACE_MS)
         {
             return name;
         }
@@ -67,6 +71,82 @@ public final class RadioPlayer
             return null;
         }
         return name;
+    }
+
+    private static boolean sameStream(final String a, final String b)
+    {
+        return normalize(a).equalsIgnoreCase(normalize(b));
+    }
+
+    private static String normalize(final String url)
+    {
+        String s = url == null ? "" : url.trim();
+        while (s.endsWith(";") || s.endsWith("/"))
+        {
+            s = s.substring(0, s.length() - 1);
+        }
+        return s;
+    }
+
+    /**
+     * Asks the receiver (UPnP) what it is playing and recognizes one of the saved stations by its URL.
+     * It keeps the station name visible after the app was restarted.
+     */
+    public static void lookupStation(@NonNull final MainActivity activity, @NonNull final State state)
+    {
+        final boolean net = state.inputType == InputSelectorMsg.InputType.NET
+                || state.inputType == InputSelectorMsg.InputType.DCP_NET;
+        if (nowPlaying != null || !state.isOn() || !net)
+        {
+            return;
+        }
+        final long now = SystemClock.elapsedRealtime();
+        if (now - lastLookup < 15000)
+        {
+            return;
+        }
+        lastLookup = now;
+        final List<CfgRadioStations.Station> stations =
+                new ArrayList<>(activity.getConfiguration().radioStations.getStations());
+        if (stations.isEmpty())
+        {
+            return;
+        }
+        final String host = state.getHost();
+        new Thread(() ->
+        {
+            try
+            {
+                final String[] r = UpnpRenderer.query(host);
+                if (!"PLAYING".equalsIgnoreCase(r[0]) && !"TRANSITIONING".equalsIgnoreCase(r[0]))
+                {
+                    return;
+                }
+                for (CfgRadioStations.Station s : stations)
+                {
+                    if (sameStream(s.url, r[1]))
+                    {
+                        if (nowPlaying == null)
+                        {
+                            nowPlaying = s.name;
+                            startedAt = 0;
+                            activity.runOnUiThread(() ->
+                            {
+                                if (activity.isConnected())
+                                {
+                                    activity.onStateChanged(activity.getStateManager().getState(), null);
+                                }
+                            });
+                        }
+                        return;
+                    }
+                }
+            }
+            catch (IOException e)
+            {
+                Logging.info(RadioPlayer.class, "Radio lookup failed: " + e.getMessage());
+            }
+        }).start();
     }
 
     public static void play(@NonNull final MainActivity activity, final String name, final String url)

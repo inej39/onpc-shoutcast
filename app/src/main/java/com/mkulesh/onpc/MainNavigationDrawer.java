@@ -115,22 +115,6 @@ class MainNavigationDrawer
             final Dialogs dl = new Dialogs(activity);
             dl.showHtmlDialog(R.mipmap.ic_launcher, R.string.app_name, R.string.about_text);
             break;
-        case R.id.drawer_premium:
-        case R.id.drawer_desktop:
-            try
-            {
-                final String uri = menuItem.getItemId() == R.id.drawer_premium ?
-                        activity.getString(R.string.drawer_premium_link) :
-                        activity.getString(R.string.drawer_desktop_link);
-                Intent intent = new Intent();
-                intent.setAction(Intent.ACTION_VIEW);
-                intent.setData(android.net.Uri.parse(uri));
-                activity.startActivity(intent);
-            }
-            catch (Exception e)
-            {
-                Toast.makeText(activity, e.getLocalizedMessage(), Toast.LENGTH_LONG).show();
-            }
         }
     }
 
@@ -383,12 +367,6 @@ class MainNavigationDrawer
                         break;
                     case R.id.drawer_about:
                         updateItem(m, R.drawable.drawer_about, R.string.drawer_about);
-                        break;
-                    case R.id.drawer_premium:
-                        updateItem(m, R.drawable.drawer_premium, R.string.drawer_premium);
-                        break;
-                    case R.id.drawer_desktop:
-                        updateItem(m, R.drawable.drawer_desktop, R.string.drawer_desktop);
                         break;
                     }
                 }

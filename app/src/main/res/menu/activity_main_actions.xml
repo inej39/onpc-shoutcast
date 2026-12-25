@@ -18,6 +18,11 @@
     tools:ignore="AlwaysShowAction">
 
     <item
+        android:id="@+id/menu_sleep_remaining"
+        android:title="@string/device_sleep_time"
+        android:visible="false"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/menu_sleep_timer"
         android:icon="@drawable/menu_sleep_timer"
         android:title="@string/device_sleep_time"
