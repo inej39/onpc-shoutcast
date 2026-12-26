@@ -40,6 +40,7 @@ public final class RadioPlayer
     private static final long GRACE_MS = 30000;
 
     private static volatile String nowPlaying = null;
+    private static volatile String nowPlayingUrl = null;
     private static volatile long startedAt = 0;
     private static volatile long lastLookup = 0;
 
@@ -68,9 +69,16 @@ public final class RadioPlayer
         if (!state.isOn() || !net || state.playStatus == PlayStatusMsg.PlayStatus.STOP)
         {
             nowPlaying = null;
+            nowPlayingUrl = null;
             return null;
         }
         return name;
+    }
+
+    @Nullable
+    public static String getStationUrl()
+    {
+        return nowPlayingUrl;
     }
 
     private static boolean sameStream(final String a, final String b)
@@ -129,6 +137,7 @@ public final class RadioPlayer
                         if (nowPlaying == null)
                         {
                             nowPlaying = s.name;
+                            nowPlayingUrl = s.url;
                             startedAt = 0;
                             activity.runOnUiThread(() ->
                             {
@@ -166,6 +175,7 @@ public final class RadioPlayer
                     new PowerStatusMsg(state.getActiveZone(), PowerStatusMsg.PowerStatus.ON));
         }
         nowPlaying = name;
+        nowPlayingUrl = url;
         startedAt = SystemClock.elapsedRealtime();
         Toast.makeText(activity, activity.getString(R.string.radio_playing, name), Toast.LENGTH_SHORT).show();
         if (activity.getConfiguration().isAutoSwitchToMain())
@@ -197,6 +207,7 @@ public final class RadioPlayer
                 }
             }
             nowPlaying = null;
+            nowPlayingUrl = null;
             final String msg = last != null ? last.getMessage() : "";
             Logging.info(RadioPlayer.class, "Radio playback failed: " + msg);
             activity.runOnUiThread(() ->

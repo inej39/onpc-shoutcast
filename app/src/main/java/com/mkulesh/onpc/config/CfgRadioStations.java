@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 public class CfgRadioStations
 {
@@ -33,12 +34,14 @@ public class CfgRadioStations
         public final int id;
         public String name;
         public String url;
+        public String logo;
 
-        Station(int id, String name, String url)
+        Station(int id, String name, String url, String logo)
         {
             this.id = id;
             this.name = name;
             this.url = url;
+            this.logo = logo == null ? "" : logo;
         }
     }
 
@@ -59,7 +62,7 @@ public class CfgRadioStations
             for (int i = 0; i < arr.length(); i++)
             {
                 final JSONObject o = arr.getJSONObject(i);
-                stations.add(new Station(o.getInt("id"), o.getString("name"), o.getString("url")));
+                stations.add(new Station(o.getInt("id"), o.getString("name"), o.getString("url"), o.optString("logo", "")));
             }
         }
         catch (Exception e)
@@ -79,6 +82,7 @@ public class CfgRadioStations
                 o.put("id", s.id);
                 o.put("name", s.name);
                 o.put("url", s.url);
+                o.put("logo", s.logo);
                 arr.put(o);
             }
         }
@@ -105,17 +109,51 @@ public class CfgRadioStations
         return max + 1;
     }
 
-    public void add(final String name, final String url)
+    public void add(final String name, final String url, final String logo)
     {
-        stations.add(new Station(nextId(), name, url));
+        stations.add(new Station(nextId(), name, url, logo));
         save();
     }
 
-    public void update(final Station s, final String name, final String url)
+    public void update(final Station s, final String name, final String url, final String logo)
     {
         s.name = name;
         s.url = url;
+        s.logo = logo == null ? "" : logo;
         save();
+    }
+
+    public void setLogo(final Station s, final String logo)
+    {
+        s.logo = logo == null ? "" : logo;
+        save();
+    }
+
+    @Nullable
+    public Station findByUrl(@Nullable final String url)
+    {
+        if (url == null)
+        {
+            return null;
+        }
+        for (Station s : stations)
+        {
+            if (normalize(s.url).equalsIgnoreCase(normalize(url)))
+            {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    private static String normalize(final String url)
+    {
+        String s = url == null ? "" : url.trim();
+        while (s.endsWith(";") || s.endsWith("/"))
+        {
+            s = s.substring(0, s.length() - 1);
+        }
+        return s;
     }
 
     public void move(final int from, final int to)
@@ -196,7 +234,7 @@ public class CfgRadioStations
             }
             if (!known)
             {
-                stations.add(new Station(nextId(), name, url));
+                stations.add(new Station(nextId(), name, url, ""));
                 count++;
             }
         }

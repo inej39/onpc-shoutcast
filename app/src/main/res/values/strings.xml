@@ -841,4 +841,5 @@
     <string name="radio_shortcut_exists">Already in Shortcuts</string>
     <string name="pref_auto_switch_to_main">Switch to the Music tab when playback starts</string>
     <string name="radio_channel_name" translatable="false">Shoutcast Radio</string>
+    <string name="radio_logo_hint">Logo URL (optional, found automatically if empty)</string>
 </resources>

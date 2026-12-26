@@ -136,13 +136,18 @@ final class RadioPanel
         final EditText url = new EditText(activity);
         url.setHint(R.string.radio_url_hint);
         url.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        final EditText logo = new EditText(activity);
+        logo.setHint(R.string.radio_logo_hint);
+        logo.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         if (station != null)
         {
             name.setText(station.name);
             url.setText(station.url);
+            logo.setText(station.logo);
         }
         box.addView(name);
         box.addView(url);
+        box.addView(logo);
 
         final AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setView(box)
@@ -159,6 +164,12 @@ final class RadioPanel
                 Toast.makeText(activity, R.string.radio_invalid_url, Toast.LENGTH_SHORT).show();
                 return;
             }
+            final String l = logo.getText().toString().trim();
+            if (!l.isEmpty() && !l.toLowerCase().startsWith("http://") && !l.toLowerCase().startsWith("https://"))
+            {
+                Toast.makeText(activity, R.string.radio_invalid_url, Toast.LENGTH_SHORT).show();
+                return;
+            }
             if (n.isEmpty())
             {
                 n = u;
@@ -166,11 +177,12 @@ final class RadioPanel
             final CfgRadioStations cfg = activity.getConfiguration().radioStations;
             if (station == null)
             {
-                cfg.add(n, u);
+                cfg.add(n, u, l);
             }
             else
             {
-                cfg.update(station, n, u);
+                cfg.update(station, n, u, l);
+                RadioLogos.invalidate(station);
             }
             dialog.dismiss();
             refresh();

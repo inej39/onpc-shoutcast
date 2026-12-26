@@ -14,9 +14,6 @@
 
 <resources>
 
-    <!-- Toolbar action buttons: smaller minimal width (default 48dp) to reduce the gap between icons by ~70% -->
-    <dimen name="abc_action_button_min_width_material">31.2dp</dimen>
-
     <!-- Activity parameters -->
     <dimen name="activity_horizontal_margin_port">16dp</dimen>
     <dimen name="activity_horizontal_margin_land">32dp</dimen>

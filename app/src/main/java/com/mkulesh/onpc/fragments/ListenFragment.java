@@ -21,6 +21,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
+import android.graphics.Bitmap;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -29,6 +30,7 @@ import android.widget.TextView;
 import com.mkulesh.onpc.R;
 import com.mkulesh.onpc.config.CfgAppSettings;
 import com.mkulesh.onpc.config.CfgAudioControl;
+import com.mkulesh.onpc.config.CfgRadioStations;
 import com.mkulesh.onpc.iscp.ConnectionIf;
 import com.mkulesh.onpc.iscp.ISCPMessage;
 import com.mkulesh.onpc.iscp.State;
@@ -538,6 +540,31 @@ public class ListenFragment extends BaseFragment implements AudioControlManager.
         {
             cover.setColorFilter(null);
             cover.setImageBitmap(state.cover);
+        }
+        if (state.cover == null && !state.isSimpleInput() && RadioPlayer.getStationFor(state) != null)
+        {
+            // radio mode without a cover from the receiver: show the station logo
+            final CfgRadioStations.Station st =
+                    activity.getConfiguration().radioStations.findByUrl(RadioPlayer.getStationUrl());
+            if (st != null)
+            {
+                final Bitmap logo = RadioLogos.get(st);
+                if (logo != null)
+                {
+                    cover.setColorFilter(null);
+                    cover.setImageBitmap(logo);
+                }
+                else
+                {
+                    RadioLogos.request(activity, st, () ->
+                    {
+                        if (activity.isConnected())
+                        {
+                            activity.onStateChanged(activity.getStateManager().getState(), null);
+                        }
+                    });
+                }
+            }
         }
 
         // progress bar

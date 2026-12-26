@@ -31,7 +31,7 @@
         app:showAsAction="always" />
     <item
         android:id="@+id/menu_power_standby"
-        android:icon="@drawable/menu_power_standby"
+        android:icon="@drawable/menu_power_toolbar"
         android:title="@string/menu_power_standby"
         android:enabled="false"
         app:showAsAction="always" />

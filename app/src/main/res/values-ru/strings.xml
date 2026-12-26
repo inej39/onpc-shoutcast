@@ -673,4 +673,5 @@
     <string name="radio_shortcut_added">Добавлено в ярлыки</string>
     <string name="radio_shortcut_exists">Уже есть в ярлыках</string>
     <string name="pref_auto_switch_to_main">Переходить на вкладку «Музыка» при начале воспроизведения</string>
+    <string name="radio_logo_hint">Логотип, URL (необязательно, иначе найдётся сам)</string>
 </resources>

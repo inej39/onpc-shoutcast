@@ -30,6 +30,7 @@ import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import androidx.appcompat.widget.PopupMenu;
 import android.view.WindowManager;
 
@@ -445,6 +446,45 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
         }
         default:
             return super.onOptionsItemSelected(menuItem);
+        }
+    }
+
+    private void setEndMargin(final View v, final int margin)
+    {
+        if (v == null)
+        {
+            return;
+        }
+        final ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams)
+        {
+            final ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+            if (mlp.getMarginEnd() != margin)
+            {
+                mlp.setMarginEnd(margin);
+                v.setLayoutParams(mlp);
+            }
+        }
+    }
+
+    /**
+     * Moves the sleep timer controls closer to each other: the gap between the timer and power icons is
+     * reduced by 70% and the gap between the remaining time and the timer icon by 90%.
+     */
+    private void tightenToolbarSpacing()
+    {
+        final View timer = findViewById(R.id.menu_sleep_timer);
+        final View power = findViewById(R.id.menu_power_standby);
+        final View time = findViewById(R.id.sleep_remaining_text);
+        if (timer != null && power != null)
+        {
+            final int gap = timer.getPaddingRight() + power.getPaddingLeft();
+            setEndMargin(timer, -Math.round(gap * 0.7f));
+        }
+        if (timer != null && time != null)
+        {
+            final int gap = timer.getPaddingLeft() + time.getPaddingRight();
+            setEndMargin(time, -Math.round(gap * 0.9f));
         }
     }
 
@@ -901,6 +941,9 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
                 }
             }
         }
+        // spacing depends on measured paddings: apply after layout
+        toolbar.post(this::tightenToolbarSpacing);
+        toolbar.postDelayed(this::tightenToolbarSpacing, 300);
     }
 
     /**
