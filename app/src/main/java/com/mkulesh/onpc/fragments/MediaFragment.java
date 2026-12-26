@@ -827,6 +827,17 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
                 state.storeSelectedDcpItem((XmlListItemMsg) selectedItem);
             }
 
+            if (selectedItem instanceof XmlListItemMsg)
+            {
+                final XmlListItemMsg.Icon icon = ((XmlListItemMsg) selectedItem).getIcon();
+                if (icon == XmlListItemMsg.Icon.MUSIC || icon == XmlListItemMsg.Icon.PLAY
+                        || icon == XmlListItemMsg.Icon.UNKNOWN)
+                {
+                    // a track is selected: the previously started radio station is not played anymore
+                    RadioPlayer.clear();
+                }
+            }
+
             // #6: Unable to play music from NAS: allow to select not selectable items as well
             updateTitle(state, true);
             activity.getStateManager().sendMessage(selectedItem);

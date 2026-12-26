@@ -43,6 +43,7 @@ public final class RadioPlayer
     private static volatile String nowPlayingUrl = null;
     private static volatile long startedAt = 0;
     private static volatile long lastLookup = 0;
+    private static volatile long lastVerify = 0;
 
     private RadioPlayer()
     {
@@ -79,6 +80,76 @@ public final class RadioPlayer
     public static String getStationUrl()
     {
         return nowPlayingUrl;
+    }
+
+    /**
+     * The user (or the receiver) started something else: forget the station.
+     */
+    public static void clear()
+    {
+        nowPlaying = null;
+        nowPlayingUrl = null;
+    }
+
+    private static String hostOf(final String url)
+    {
+        try
+        {
+            return new java.net.URL(url).getHost();
+        }
+        catch (java.net.MalformedURLException e)
+        {
+            return "";
+        }
+    }
+
+    /**
+     * Checks via UPnP that the receiver still plays the station started from this app; otherwise
+     * (USB, NAS, another source) the station name and logo are removed from the main screen.
+     */
+    public static void verify(@NonNull final MainActivity activity, @NonNull final State state, final boolean force)
+    {
+        final String url = nowPlayingUrl;
+        if (nowPlaying == null || url == null)
+        {
+            return;
+        }
+        final long now = SystemClock.elapsedRealtime();
+        if (startedAt != 0 && now - startedAt < GRACE_MS)
+        {
+            return;
+        }
+        if (!force && now - lastVerify < 20000)
+        {
+            return;
+        }
+        lastVerify = now;
+        final String host = state.getHost();
+        new Thread(() ->
+        {
+            try
+            {
+                final String[] r = UpnpRenderer.query(host);
+                final boolean playing = "PLAYING".equalsIgnoreCase(r[0]) || "TRANSITIONING".equalsIgnoreCase(r[0]);
+                final boolean ours = playing && (r[1].isEmpty() || sameStream(url, r[1])
+                        || hostOf(url).equalsIgnoreCase(hostOf(r[1])));
+                if (!ours && url.equals(nowPlayingUrl))
+                {
+                    clear();
+                    activity.runOnUiThread(() ->
+                    {
+                        if (activity.isConnected())
+                        {
+                            activity.onStateChanged(activity.getStateManager().getState(), null);
+                        }
+                    });
+                }
+            }
+            catch (IOException e)
+            {
+                Logging.info(RadioPlayer.class, "Radio verify failed: " + e.getMessage());
+            }
+        }).start();
     }
 
     private static boolean sameStream(final String a, final String b)

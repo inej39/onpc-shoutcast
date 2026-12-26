@@ -18,6 +18,17 @@
     tools:ignore="AlwaysShowAction">
 
     <item
+        android:id="@+id/menu_sleep_timer"
+        app:actionLayout="@layout/menu_sleep_timer_action"
+        android:title="@string/device_sleep_time"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/menu_power_standby"
+        android:icon="@drawable/menu_power_toolbar"
+        android:title="@string/menu_power_standby"
+        android:enabled="false"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/menu_receiver_information"
         android:title="@string/menu_receiver_information"
         android:visible="false"

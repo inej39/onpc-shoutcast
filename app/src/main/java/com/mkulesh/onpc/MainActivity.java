@@ -94,9 +94,7 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
     private DeviceList deviceList;
     private ExitConfirm exitConfirm = null;
     private boolean wasPlaying = false;
-    private ImageView timerButton;
-    private ImageView powerButton;
-    private TextView sleepRemainingText;
+    private boolean wasPlaybackUi = false;
     private final Handler sleepHandler = new Handler(Looper.getMainLooper());
     private boolean sleepTickScheduled = false;
     private long lastSleepQuery = 0;
@@ -292,26 +290,6 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
         toolbar = findViewById(R.id.toolbar);
         toolbar.setTitle(R.string.app_short_name);
         setSupportActionBar(toolbar);
-
-        // sleep timer and power buttons are placed in a custom view to control the spacing exactly
-        final View actions = getLayoutInflater().inflate(R.layout.toolbar_actions, toolbar, false);
-        timerButton = actions.findViewById(R.id.sleep_timer_button);
-        powerButton = actions.findViewById(R.id.power_button);
-        sleepRemainingText = actions.findViewById(R.id.sleep_remaining_text);
-        powerButton.setOnClickListener(v ->
-        {
-            if (isConnected())
-            {
-                powerOnOff();
-            }
-        });
-        timerButton.setOnClickListener(v -> showSleepTimerMenu());
-        sleepRemainingText.setOnClickListener(v -> showSleepTimerMenu());
-        final Toolbar.LayoutParams actionsParams = new Toolbar.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.END | Gravity.CENTER_VERTICAL);
-        toolbar.addView(actions, actionsParams);
-        updateToolbarActions(null);
         final ActionBar actionBar = getSupportActionBar();
         if (actionBar != null)
         {
@@ -445,6 +423,12 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
         Logging.info(this, "Selected main menu: " + menuItem.getTitle());
         switch (menuItem.getItemId())
         {
+        case R.id.menu_power_standby:
+            if (isConnected())
+            {
+                powerOnOff();
+            }
+            return true;
         case R.id.menu_receiver_information:
         {
             final String text = isConnected() ? getStateManager().getState().receiverInformation :
@@ -475,7 +459,8 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
         {
             return;
         }
-        final View anchor = timerButton;
+        final MenuItem timerItem = mainMenu != null ? mainMenu.findItem(R.id.menu_sleep_timer) : null;
+        final View anchor = timerItem != null ? timerItem.getActionView() : null;
         final PopupMenu popup = new PopupMenu(this, anchor != null ? anchor : toolbar);
         final Menu menu = popup.getMenu();
         menu.add(0, SleepSetCommandMsg.SLEEP_OFF, 0, R.string.device_two_way_switch_off)
@@ -774,21 +759,28 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
         if (state == null || !state.isOn())
         {
             wasPlaying = false;
+            wasPlaybackUi = false;
         }
         else
         {
             final boolean playing = state.playStatus == PlayStatusMsg.PlayStatus.PLAY;
             final boolean initial = eventChanges == null
                     || eventChanges.size() == State.ChangeType.values().length;
-            if (playing && !wasPlaying && !initial && configuration.isAutoSwitchToMain())
+            final boolean playbackUi = state.isUiTypeValid() && state.isPlaybackMode();
+            // playback started: the status changed to PLAY or a new track was selected while playing
+            final boolean started = playing && (!wasPlaying || (playbackUi && !wasPlaybackUi));
+            if (started && !initial && configuration.isAutoSwitchToMain())
             {
                 setOpenedTab(CfgAppSettings.Tabs.LISTEN);
             }
             wasPlaying = playing;
+            wasPlaybackUi = playbackUi;
             if (playing)
             {
                 // the receiver may already play one of our stations (e.g. started before the app was opened)
                 RadioPlayer.lookupStation(this, state);
+                // ...or it may have switched to another source
+                RadioPlayer.verify(this, state, started);
             }
         }
         if (state != null && eventChanges != null)
@@ -833,29 +825,27 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
         }
     }
 
-    private void updateToolbarActions(State state)
+    private void updateSleepTimerItem(final MenuItem m, final State state)
     {
-        if (powerButton == null)
+        final View actionView = m.getActionView();
+        if (actionView == null)
         {
             return;
         }
-        // power button
-        powerButton.setEnabled(state != null);
-        Utils.setImageViewColorAttr(this, powerButton, state == null ? R.attr.colorPrimaryDark :
-                (state.isOn() ? android.R.attr.textColorTertiary : R.attr.colorAccent));
-        // sleep timer button and the remaining time
+        final ImageView icon = actionView.findViewById(R.id.sleep_timer_icon);
+        final TextView remaining = actionView.findViewById(R.id.sleep_remaining_text);
         final boolean available = state != null && state.sleepTime != SleepSetCommandMsg.NOT_APPLICABLE;
         final boolean timerOn = available && isConnected() && state.sleepTime != SleepSetCommandMsg.SLEEP_OFF;
-        timerButton.setEnabled(available);
+        actionView.setEnabled(available);
+        actionView.setOnClickListener(v -> showSleepTimerMenu());
         // timer is active: use the accent color of the current theme
-        Utils.setImageViewColorAttr(this, timerButton, !available ? R.attr.colorPrimaryDark :
+        Utils.setImageViewColorAttr(this, icon, !available ? R.attr.colorPrimaryDark :
                 (timerOn ? R.attr.colorAccent : android.R.attr.textColorTertiary));
-        sleepRemainingText.setVisibility(timerOn ? View.VISIBLE : View.GONE);
+        remaining.setVisibility(timerOn ? View.VISIBLE : View.GONE);
         if (timerOn)
         {
-            sleepRemainingText.setText(state.sleepTime + " "
-                    + getResources().getString(R.string.device_sleep_time_minutes));
-            sleepRemainingText.setTextColor(Utils.getThemeColorAttr(this, R.attr.colorAccent));
+            remaining.setText(state.sleepTime + " " + getResources().getString(R.string.device_sleep_time_minutes));
+            remaining.setTextColor(Utils.getThemeColorAttr(this, R.attr.colorAccent));
             final long now = SystemClock.elapsedRealtime();
             if (now - lastSleepQuery >= 60000)
             {
@@ -896,7 +886,28 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
             }
             toolbar.setSubtitle(subTitle.toString());
         }
-        updateToolbarActions(state);
+        // Main menu
+        if (mainMenu != null)
+        {
+            for (int i = 0; i < mainMenu.size(); i++)
+            {
+                final MenuItem m = mainMenu.getItem(i);
+                if (m.getItemId() == R.id.menu_sleep_timer)
+                {
+                    updateSleepTimerItem(m, state);
+                }
+                if (m.getItemId() == R.id.menu_power_standby)
+                {
+                    m.setEnabled(state != null);
+                    Utils.updateMenuIconColor(this, m);
+                    if (m.isEnabled() && state != null)
+                    {
+                        Utils.setDrawableColorAttr(this, m.getIcon(),
+                                state.isOn() ? android.R.attr.textColorTertiary : R.attr.colorAccent);
+                    }
+                }
+            }
+        }
     }
 
     /**
