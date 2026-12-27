@@ -95,6 +95,8 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
     private ExitConfirm exitConfirm = null;
     private boolean wasPlaying = false;
     private boolean wasPlaybackUi = false;
+    private long autoSwitchArmedUntil = 0;
+    private String autoSwitchSignature = "";
     private final Handler sleepHandler = new Handler(Looper.getMainLooper());
     private boolean sleepTickScheduled = false;
     private long lastSleepQuery = 0;
@@ -769,9 +771,16 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
             final boolean playbackUi = state.isUiTypeValid() && state.isPlaybackMode();
             // playback started: the status changed to PLAY or a new track was selected while playing
             final boolean started = playing && (!wasPlaying || (playbackUi && !wasPlaybackUi));
-            if (started && !initial && configuration.isAutoSwitchToMain())
+            // the user has just selected a track: go to the main screen as soon as the track changes
+            final boolean armed = SystemClock.elapsedRealtime() < autoSwitchArmedUntil;
+            final boolean trackChanged = armed && playing && !trackSignature(state).equals(autoSwitchSignature);
+            if (((started && !initial) || trackChanged) && configuration.isAutoSwitchToMain())
             {
                 setOpenedTab(CfgAppSettings.Tabs.LISTEN);
+            }
+            if (started || trackChanged)
+            {
+                autoSwitchArmedUntil = 0;
             }
             wasPlaying = playing;
             wasPlaybackUi = playbackUi;
@@ -822,6 +831,23 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
         if (!stateHolder.isAppExit())
         {
             onStateChanged(stateHolder.getState(), null);
+        }
+    }
+
+    private static String trackSignature(final State state)
+    {
+        return state.title + "|" + state.artist + "|" + state.album;
+    }
+
+    /**
+     * Called when the user selects a track: the main screen is shown when the new track starts.
+     */
+    public void armAutoSwitch()
+    {
+        if (isConnected())
+        {
+            autoSwitchSignature = trackSignature(getStateManager().getState());
+            autoSwitchArmedUntil = SystemClock.elapsedRealtime() + 60000;
         }
     }
 
@@ -903,7 +929,7 @@ public class MainActivity extends AppCompatActivity implements StateManager.Stat
                     if (m.isEnabled() && state != null)
                     {
                         Utils.setDrawableColorAttr(this, m.getIcon(),
-                                state.isOn() ? android.R.attr.textColorTertiary : R.attr.colorAccent);
+                                state.isOn() ? R.attr.colorAccent : android.R.attr.textColorTertiary);
                     }
                 }
             }

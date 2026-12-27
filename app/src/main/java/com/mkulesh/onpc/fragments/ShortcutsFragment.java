@@ -137,6 +137,7 @@ public class ShortcutsFragment extends BaseFragment
             else if (selectedItem != null && activity.isConnected())
             {
                 RadioPlayer.clear();
+                activity.armAutoSwitch();
                 activity.getStateManager().applyShortcut(activity, selectedItem);
                 activity.setOpenedTab(CfgAppSettings.Tabs.MEDIA);
             }

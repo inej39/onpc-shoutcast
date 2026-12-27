@@ -835,6 +835,7 @@ public class MediaFragment extends BaseFragment implements AdapterView.OnItemCli
                 {
                     // a track is selected: the previously started radio station is not played anymore
                     RadioPlayer.clear();
+                    activity.armAutoSwitch();
                 }
             }
 
