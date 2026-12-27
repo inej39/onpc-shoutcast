@@ -27,6 +27,7 @@ import com.mkulesh.onpc.iscp.messages.InputSelectorMsg;
 import com.mkulesh.onpc.iscp.messages.PlayStatusMsg;
 import com.mkulesh.onpc.iscp.messages.PowerStatusMsg;
 import com.mkulesh.onpc.utils.Logging;
+import com.mkulesh.onpc.utils.Utils;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -44,6 +45,8 @@ public final class RadioPlayer
     private static volatile long startedAt = 0;
     private static volatile long lastLookup = 0;
     private static volatile long lastVerify = 0;
+    // set when something else was started: the station is then never guessed again via UPnP
+    private static volatile boolean lookupBlocked = false;
 
     private RadioPlayer()
     {
@@ -67,13 +70,21 @@ public final class RadioPlayer
         }
         final boolean net = state.inputType == InputSelectorMsg.InputType.NET
                 || state.inputType == InputSelectorMsg.InputType.DCP_NET;
-        if (!state.isOn() || !net || state.playStatus == PlayStatusMsg.PlayStatus.STOP)
+        if (!state.isOn() || !net || state.playStatus == PlayStatusMsg.PlayStatus.STOP || hasDuration(state))
         {
             nowPlaying = null;
             nowPlayingUrl = null;
             return null;
         }
         return name;
+    }
+
+    /**
+     * A live radio stream has no duration, while a file from NAS or USB always has one.
+     */
+    private static boolean hasDuration(@NonNull final State state)
+    {
+        return Utils.timeToSeconds(state.maxTime) > 0;
     }
 
     @Nullable
@@ -89,6 +100,7 @@ public final class RadioPlayer
     {
         nowPlaying = null;
         nowPlayingUrl = null;
+        lookupBlocked = true;
     }
 
     private static String hostOf(final String url)
@@ -175,7 +187,7 @@ public final class RadioPlayer
     {
         final boolean net = state.inputType == InputSelectorMsg.InputType.NET
                 || state.inputType == InputSelectorMsg.InputType.DCP_NET;
-        if (nowPlaying != null || !state.isOn() || !net)
+        if (lookupBlocked || nowPlaying != null || !state.isOn() || !net || hasDuration(state))
         {
             return;
         }
@@ -245,6 +257,7 @@ public final class RadioPlayer
             activity.getStateManager().sendMessage(
                     new PowerStatusMsg(state.getActiveZone(), PowerStatusMsg.PowerStatus.ON));
         }
+        lookupBlocked = false;
         nowPlaying = name;
         nowPlayingUrl = url;
         startedAt = SystemClock.elapsedRealtime();
